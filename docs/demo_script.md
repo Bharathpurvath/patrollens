@@ -11,6 +11,10 @@ python -m backend.api                # terminal 2: the console
 
 Open <http://127.0.0.1:8000>. Delete `data/patrollens.db` first if you want a clean start.
 
+Every count and score below was checked against a fresh database on 20 December 2026 - it is
+what the console actually printed, not what it was meant to print. If a number on screen differs
+on the day, read it out as it is; the script is a rehearsal, not a claim.
+
 ---
 
 **0:00 — the problem, in one line**
@@ -27,15 +31,16 @@ quietly."
 
 **0:50 — the queue**
 
-The queue is sorted by risk. Two are High, five Medium, two are whitelisted and read zero
-because the Wing has already verified them.
+The queue is sorted by risk. Two are High, five Medium, one Low, and two whitelisted that read
+zero because the Wing has already verified them. Fourteen complaints, sixty-two indicators, ten
+websites, eight waiting for a reviewer.
 
 **1:20 — open `kavipay-secure-login.in`**
 
 Read the pills: High, 75 percent, phishing, intelligence says Under Monitoring, review says
 pending.
 
-Then the risk composition: domain 47.6, content 57.9, payment 40.4, intelligence 55.2. "Each
+Then the risk composition: domain 47.6, content 57.9, payment 55.1, intelligence 55.2. "Each
 group is a share of the weight that fired against the weight that could be evaluated. A flag
 with no data behind it is excluded, not counted as a pass."
 
@@ -53,10 +58,9 @@ The evidence panel shows the final URL, the status, the page title, the capture 
 SHA-256 of the stored snapshot. Click **View captured screenshot**. Two pages were visited:
 the landing page and the payment page the site linked to.
 
-Payment intelligence: UPI `kavipay.help@okhdfcbank`, beneficiary "R. Selvakumar" against a
-company identity, a QR code with no beneficiary, an embedded payment frame on
-`pay-secure-checkout.in`, a personal savings account. "Fifteen red flags from the problem
-statement; four of them fired here. No payment was made — this was read off the page."
+Payment intelligence: UPI `kavipay.help@okhdfcbank`, also present in three other complaints, and
+card fields on the payment page. Two flags fired on this: the shared payment identifier, and the
+payment floor it triggers. "No payment was made — this was read off the page."
 
 **3:00 — the human gate**
 
@@ -82,15 +86,18 @@ one operation gets caught running five storefronts."
 **4:20 — the honest part**
 
 Open `docs/traceability.md`. "This maps every requirement in the Wing's document to what is
-built and what is not. No live threat feed yet, no authentication yet, the local model is
-optional and off. The scoring rules are a starting point for the Wing to tune, not a validated
-model."
+built and what is not. Built: two roles enforced on the server, two public threat feeds that
+import on demand, infrastructure clustering by IP, nameservers, certificate fingerprint and DNS
+provider, and a bilingual English and Tamil interface. Not built: the URLhaus feed, which needs an
+API key; ASN-level clustering; OCR; a built-in scheduler; and any trained model - the scoring is
+rules, and it is a starting point for the Wing to tune, not a validated model."
 
 **4:45 — close**
 
 "Five weeks took it from an empty folder to a working pipeline on synthetic data. The next
-five are in `docs/plan.md`: a feed connector, shared-hosting clustering, Tamil labels, and an
-installer that runs on a district office laptop with the network cable out."
+five are in `docs/plan.md`: the URLhaus feed, ASN clustering, OCR on captured screenshots, a
+built-in scheduler, and an installer that runs on a district office laptop with the network cable
+out."
 
 ---
 

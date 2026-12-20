@@ -25,7 +25,7 @@ the whole requirement.
 | B(j) | Overall risk score / red-flag percentage with configurable methodology, and separate display of flags, criteria, weighted score, percentage, level and reasons | Done, with group weights and escalation floors in `scoring.yaml` | `backend/risk.py`, `backend/config/scoring.yaml` |
 | B(k) | Classify website / fraud type from complaint narrative, URL, content, keywords, structure, payment, domain age, infrastructure, blacklist, similarity, history | Done by rule scoring over page text, complaint narrative and payment signals | `backend/risk.py` (`classify`) |
 | B(l) | Human verification: accept, reject, modify, choose another category, mark requires examination or benign, add remarks, record evidence, confirm flags | All four decisions plus re-categorisation are recorded with reviewer, time, remarks and the chosen category in the audit log | `backend/api.py` (`/review`), `frontend/src/components/DomainDetail.jsx` |
-| B(m) | Infrastructure correlation: related domains on shared hosting, shared nameservers, shared certificates, redirects | Clustering by public IP, nameserver set and certificate issuer, plus register relations, look-alike generation and redirects. ASN-level clustering is **not** built | `backend/infrastructure.py`, `backend/correlate.py` |
+| B(m) | Infrastructure correlation: related domains on shared hosting, shared nameservers, shared certificates, redirects | Clustering by public IP, nameserver set, certificate fingerprint and DNS provider, plus register relations, look-alike generation and redirects. Clustering by issuer is deliberately not used - one issuer groups most of the internet. ASN-level clustering is **not** built | `backend/infrastructure.py`, `backend/correlate.py` |
 | B(n) | Preserve payment and website evidence: URL, final URL, screenshot, timestamp, title, text, payment mode, gateway, UPI, QR, metadata, source reference | Done except raw HTML metadata fields (stored as page snapshots) | `backend/enrich.py`, `data/evidence/` |
 | B(o) | Generate draft Section 79(3)(b) notices with justification templates, DOCX and PDF, using the human-verified classification | Done, with per-category justification text and a hard block until a human confirms | `backend/notices.py` |
 | B(p) | Periodic monitoring of IP, DNS, hosting, registrar, SSL, content, gateway, payment identifier, related domains, blacklist status and availability, with alerts and CSV/XLSX export | IP, registrar, certificate, content hash, availability and payment identifiers are diffed and alerted. DNS/NS, hosting organisation, blacklist status and related-domain changes are not diffed yet. Trigger is manual or an external scheduler; no built-in cron | `backend/monitor.py` |
@@ -40,7 +40,9 @@ the whole requirement.
 3. Password hashing uses PBKDF2-SHA256 from the standard library rather than bcrypt, to avoid
    a compiled dependency on a district laptop. The requirement document names bcrypt; the
    properties that matter (salted, slow, one-way) are the same.
-4. No OCR and no Tamil interface.
+4. No OCR. The interface is bilingual (English and Tamil) for navigation, headings, enums and
+   field labels; recorded evidence - page titles, complaint narratives, snippets - stays in the
+   language it was recorded in, because translating it would misrepresent the record.
 5. Screenshots depend on a headless browser being installed on the workstation.
 6. Monitoring has no internal scheduler.
 7. Classification is rule based; it is not trained on the Wing's own data.
