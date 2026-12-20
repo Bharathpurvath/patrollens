@@ -25,6 +25,19 @@ const MODE_LABELS = {
   international: 'International transfer'
 }
 
+const TYPE_OPTIONS = {
+  phishing: 'Phishing website',
+  fake_investment: 'Fake investment / trading',
+  fake_loan: 'Fake loan website',
+  fake_job: 'Fake job / recruitment',
+  fake_ecommerce: 'Fake e-commerce',
+  fake_customer_care: 'Fake customer care',
+  fake_utility: 'Fake utility / government',
+  crypto_scam: 'Cryptocurrency scam',
+  undetermined: 'Suspicious, category undetermined',
+  benign: 'Benign / legitimate'
+}
+
 const REVIEW_OPTIONS = [
   ['confirmed', 'Confirm classification'],
   ['requires_examination', 'Requires further examination'],
@@ -38,6 +51,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [reclassify, setReclassify] = useState('')
 
   const load = useCallback(() => {
     get(`/api/domains/${encodeURIComponent(domain)}`)
@@ -71,7 +85,11 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
     setError('')
     setMessage('')
     try {
-      await post(`/api/domains/${encodeURIComponent(domain)}/review`, { status, remarks })
+      await post(`/api/domains/${encodeURIComponent(domain)}/review`, {
+        status,
+        remarks,
+        website_type: reclassify || null
+      })
       setMessage(`Review recorded: ${status.replace('_', ' ')}.`)
       load()
       onChanged && onChanged()
@@ -359,6 +377,18 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
             ))}
             {!(record.related || []).length ? <li className="muted">No shared indicator with another complaint.</li> : null}
           </ul>
+          <h4>Shared infrastructure</h4>
+          <ul className="list small">
+            {(record.infrastructure || []).map((cluster, index) => (
+              <li key={index}>
+                <strong>{cluster.label}:</strong> <span className="mono">{cluster.key}</span>
+                <div className="muted">also on it: {cluster.domains.join(', ')}</div>
+              </li>
+            ))}
+            {!(record.infrastructure || []).length ? (
+              <li className="muted">No shared hosting, nameserver or certificate cluster yet.</li>
+            ) : null}
+          </ul>
           <h4>Similar known domains</h4>
           <ul className="list small">
             {((record.correlation && record.correlation.similar_domains) || []).map((item, index) => (
@@ -385,6 +415,15 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
           value={remarks}
           onChange={(event) => setRemarks(event.target.value)}
         />
+        <label className="small muted" style={{ display: 'block', margin: '8px 0 4px' }}>
+          Re-categorise, if the AI classification is wrong
+        </label>
+        <select value={reclassify} onChange={(event) => setReclassify(event.target.value)}>
+          <option value="">Keep AI classification</option>
+          {Object.entries(TYPE_OPTIONS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
         <div className="toolbar">
           {REVIEW_OPTIONS.map(([value, label]) => (
             <button key={value} className="ghost" onClick={() => review(value)} disabled={busy === 'review'}>

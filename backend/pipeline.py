@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import correlate, enrich, payments, risk
+from . import correlate, enrich, infrastructure, payments, risk
 from .db import audit, connect, init_db, load_json, now, rows_to_dicts
 from .extract import extract_indicators, registrable_domain
 from .ingest import parse_upload
@@ -305,6 +305,7 @@ def domain_record(domain: str) -> Dict:
         ).fetchall())
         return {
             "domain": base,
+            "infrastructure": infrastructure.domain_clusters(base),
             "assessment": assessment,
             "enrichment": enrichment,
             "correlation": profile,

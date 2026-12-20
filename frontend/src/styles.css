@@ -386,3 +386,12 @@ button.inline-link {
 }
 
 .floor-note ul { margin: 6px 0 0; }
+
+select {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: inherit;
+  background: #fff;
+  min-width: 260px;
+}

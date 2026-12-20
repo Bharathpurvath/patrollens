@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import llm, monitor, notices, pipeline
+from . import feeds, infrastructure, llm, monitor, notices, pipeline
 from .config import BASE_DIR, CONFIG, CONFIG_PATH, DOCS_DIR, reload_config
 from .correlate import seed_intel
 from .db import audit, connect, init_db, load_json, now, rows_to_dicts
@@ -46,10 +46,15 @@ class ReviewBody(BaseModel):
     status: str
     remarks: str = ""
     reviewer: str = ""
+    website_type: Optional[str] = None
 
 
 class AssessBody(BaseModel):
     capture: bool = True
+
+
+class FeedBody(BaseModel):
+    sources: List[str] = ["openphish", "phishing_army"]
 
 
 class ConfigBody(BaseModel):
@@ -117,6 +122,40 @@ def demo_seed(request: Request) -> dict:
     return {"intel_seeded": intel_count, "ingest": summary, "assessed": results}
 
 
+@app.get("/api/intel")
+def intel_register(limit: int = 300) -> dict:
+    conn = connect()
+    try:
+        rows = conn.execute(
+            """SELECT domain, status, source, reason, confidence, first_seen, last_seen, feed_date
+               FROM intel_domains ORDER BY last_seen DESC LIMIT ?""", (limit,)
+        ).fetchall()
+        counts = conn.execute(
+            "SELECT status, COUNT(*) AS n FROM intel_domains GROUP BY status ORDER BY n DESC"
+        ).fetchall()
+        return {"entries": rows_to_dicts(rows), "by_status": rows_to_dicts(counts),
+                "available_feeds": {key: value["name"] for key, value in feeds.FEEDS.items()}}
+    finally:
+        conn.close()
+
+
+@app.post("/api/intel/feeds/refresh")
+def intel_feeds(body: FeedBody, request: Request) -> dict:
+    conn = connect()
+    try:
+        summary = feeds.refresh(conn, body.sources)
+        audit(conn, operator(request), "feed_import", "intel", ",".join(body.sources), summary)
+        conn.commit()
+        return summary
+    finally:
+        conn.close()
+
+
+@app.get("/api/infrastructure")
+def infrastructure_clusters() -> dict:
+    return infrastructure.clusters()
+
+
 @app.get("/api/queue")
 def queue() -> dict:
     return {"domains": pipeline.queue()}
@@ -149,16 +188,25 @@ def domain_review(domain: str, body: ReviewBody, request: Request) -> dict:
         ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="No assessment to review for this domain.")
-        conn.execute(
-            "UPDATE assessments SET human_status = ?, reviewer = ?, reviewed_at = ?, remarks = ? WHERE id = ?",
-            (body.status, actor, now(), body.remarks, row["id"]),
-        )
+        if body.website_type:
+            conn.execute(
+                "UPDATE assessments SET human_status = ?, reviewer = ?, reviewed_at = ?, remarks = ?, "
+                "reviewer_type = ? WHERE id = ?",
+                (body.status, actor, now(), body.remarks, body.website_type, row["id"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE assessments SET human_status = ?, reviewer = ?, reviewed_at = ?, remarks = ? WHERE id = ?",
+                (body.status, actor, now(), body.remarks, row["id"]),
+            )
         audit(conn, actor, "review", "domain", base,
-              {"assessment_id": row["id"], "status": body.status, "remarks": body.remarks})
+              {"assessment_id": row["id"], "status": body.status, "remarks": body.remarks,
+               "reviewer_type": body.website_type})
         conn.commit()
     finally:
         conn.close()
-    return {"domain": base, "status": body.status, "reviewer": actor}
+    return {"domain": base, "status": body.status, "reviewer": actor,
+            "reviewer_type": body.website_type}
 
 
 @app.post("/api/domains/{domain}/notice")

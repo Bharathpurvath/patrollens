@@ -38,8 +38,10 @@ version; the same list is in `docs/traceability.md` mapped to the problem statem
 | Consolidated record export | **Working** (CSV; XLSX is not wired to the UI yet) |
 | Append-only audit log | **Working** |
 | Local LLM extraction | **Adapter written, disabled by default.** If Ollama is running on the same machine it can be switched on in `scoring.yaml`; the deterministic extractor carries every result in this build |
-| Blacklist and threat-intelligence feeds | **Not built.** The register is seeded from a CSV so the logic can be demonstrated; no feed connector exists |
+| Blacklist and threat-intelligence feeds | **Working for two public feeds**: OpenPhish and the Phishing Army blocklist, imported on demand with source, date and confidence recorded against every domain. URLhaus is not wired: it moved bulk exports behind an API key in October 2026 |
 | OCR of scanned documents | **Not built** (not required by this theme) |
+| Reviewer re-categorisation | **Working.** The reviewer can override the AI website type; the original stays in the assessment and the override is audited |
+| Shared-infrastructure clustering (IP, nameservers, certificate issuer) | **Working**, shown per domain. In the offline demo the replicas resolve to loopback, so no cluster appears; it needs live domains |
 | Multi-user authentication and roles | **Not built.** One operator name is carried on each request and written to the audit log |
 | Tamil interface | **Not built.** English only |
 | Screenshot capture | **Working where Chrome or Chromium is installed**; the record says so when it is not |
@@ -69,6 +71,11 @@ The three suspect domains in the sample data point at these local replicas throu
 `enrichment.demo_hosts` in `backend/config/scoring.yaml`. Remove that block to capture the
 real domains instead. Every record captured through an override is marked
 `capture_mode: demo_replica` in the UI, so a replica can never be mistaken for a live site.
+
+Threat feeds: the **Monitoring** tab has a **Refresh threat feeds** button. It pulls the
+OpenPhish feed and the Phishing Army blocklist, keeps the domains, and records the source,
+date and confidence against each one. Feed domains are never visited. A fresh install has an
+empty feed register until you press it once, and the application works fine without it.
 
 Ingesting your own file: use the **Ingest complaint file** button. The parser looks for a
 header row in the first 15 rows and accepts common NCRP column names

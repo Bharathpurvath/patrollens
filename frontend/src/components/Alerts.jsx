@@ -5,6 +5,7 @@ export default function Alerts({ onChanged }) {
   const [alerts, setAlerts] = useState([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [feeds, setFeeds] = useState(null)
   const [error, setError] = useState('')
 
   const load = useCallback(() => {
@@ -35,6 +36,27 @@ export default function Alerts({ onChanged }) {
     }
   }
 
+  async function refreshFeeds() {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const result = await post('/api/intel/feeds/refresh', { sources: ['openphish', 'phishing_army'] })
+      const ok = result.feeds.filter((f) => f.ok)
+      const failed = result.feeds.filter((f) => !f.ok)
+      setFeeds(result)
+      setMessage(
+        `Imported ${result.imported} domains from ${ok.length} feed(s).` +
+          (failed.length ? ` Unavailable: ${failed.map((f) => f.name).join(', ')}.` : '')
+      )
+      onChanged && onChanged()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function acknowledge(id) {
     try {
       await post(`/api/alerts/${id}/acknowledge`)
@@ -51,12 +73,26 @@ export default function Alerts({ onChanged }) {
         <button className="primary" onClick={runMonitor} disabled={busy}>
           {busy ? 'Re-checking websites…' : 'Run monitoring check now'}
         </button>
+        <button className="ghost" onClick={refreshFeeds} disabled={busy}>
+          Refresh threat feeds (OpenPhish, Phishing Army)
+        </button>
         <span className="muted small">
           Re-captures every medium, high and blacklisted website and reports what changed since the last capture.
+          Feed domains are recorded with their source and confidence and are never visited.
         </span>
       </div>
 
       {message ? <div className="banner ok">{message}</div> : null}
+      {feeds ? (
+        <ul className="list small">
+          {feeds.feeds.map((feed) => (
+            <li key={feed.source}>
+              <strong>{feed.name}</strong>:{' '}
+              {feed.ok ? `${feed.domains} domains listed, ${feed.written} written to the register` : `unavailable - ${feed.error}`}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {error ? <div className="banner error">{error}</div> : null}
 
       <table className="grid">

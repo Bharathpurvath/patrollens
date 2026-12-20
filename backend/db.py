@@ -55,7 +55,9 @@ CREATE TABLE IF NOT EXISTS intel_domains (
     reason TEXT,
     first_seen TEXT,
     last_seen TEXT,
-    notes TEXT
+    notes TEXT,
+    confidence TEXT,
+    feed_date TEXT
 );
 
 CREATE TABLE IF NOT EXISTS enrichments (
@@ -171,7 +173,8 @@ def connect() -> sqlite3.Connection:
 
 MIGRATIONS = {
     "enrichments": {"pages": "TEXT", "snapshots": "TEXT"},
-    "assessments": {"group_scores": "TEXT"},
+    "assessments": {"group_scores": "TEXT", "reviewer_type": "TEXT"},
+    "intel_domains": {"confidence": "TEXT", "feed_date": "TEXT"},
 }
 
 
