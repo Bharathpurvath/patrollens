@@ -6,12 +6,14 @@ import Complaints from './components/Complaints.jsx'
 import Alerts from './components/Alerts.jsx'
 import AuditLog from './components/AuditLog.jsx'
 import Users from './components/Users.jsx'
+import Infrastructure from './components/Infrastructure.jsx'
 import Login from './components/Login.jsx'
 
 const OFFICER_TABS = [
   { id: 'queue', label: 'Patrolling queue' },
   { id: 'complaints', label: 'Complaints' },
-  { id: 'alerts', label: 'Monitoring' }
+  { id: 'alerts', label: 'Monitoring' },
+  { id: 'infrastructure', label: 'Infrastructure' }
 ]
 
 const ADMIN_TABS = [
@@ -144,6 +146,7 @@ export default function App() {
         ) : null}
         {!selected && activeTab === 'complaints' ? <Complaints onOpenDomain={openDomain} /> : null}
         {!selected && activeTab === 'alerts' ? <Alerts onChanged={refreshStats} /> : null}
+        {!selected && activeTab === 'infrastructure' ? <Infrastructure /> : null}
         {!selected && activeTab === 'audit' ? <AuditLog /> : null}
         {!selected && activeTab === 'users' ? <Users /> : null}
       </main>

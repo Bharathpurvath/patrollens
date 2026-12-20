@@ -72,6 +72,13 @@ Go to **Monitoring** and press **Run monitoring check now**. Nothing changes, be
 replica sites have not changed. "Change the page and it reports IP, certificate, content hash,
 availability or payment identifier movement."
 
+**4:10 — infrastructure**
+
+Open the **Infrastructure** tab and press **Capture reference set**. Three real IANA domains are
+captured and grouped: same DNS provider, and the tab says plainly that this is a weak signal. "On
+suspect domains the same view groups them by shared IP or by the same certificate, which is how
+one operation gets caught running five storefronts."
+
 **4:20 — the honest part**
 
 Open `docs/traceability.md`. "This maps every requirement in the Wing's document to what is

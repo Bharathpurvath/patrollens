@@ -318,7 +318,7 @@ def _rdap(domain: str) -> Dict:
 
 
 def _tls(domain: str) -> Dict:
-    out = {"tls_issuer": "", "tls_not_before": "", "tls_not_after": ""}
+    out = {"tls_issuer": "", "tls_not_before": "", "tls_not_after": "", "tls_fingerprint": ""}
     if not CONFIG["enrichment"].get("tls_enabled", True):
         return out
     context = ssl.create_default_context()
@@ -326,6 +326,7 @@ def _tls(domain: str) -> Dict:
         with socket.create_connection((domain, 443), timeout=8) as sock:
             with context.wrap_socket(sock, server_hostname=domain) as tls_sock:
                 cert = tls_sock.getpeercert()
+                der = tls_sock.getpeercert(binary_form=True)
         # cert["issuer"] is a tuple of relative distinguished names, each a tuple
         # of (key, value) pairs.
         issuer = {}
@@ -335,6 +336,8 @@ def _tls(domain: str) -> Dict:
         out["tls_issuer"] = issuer.get("organizationName", "") or issuer.get("commonName", "")
         out["tls_not_before"] = cert.get("notBefore", "")
         out["tls_not_after"] = cert.get("notAfter", "")
+        if der:
+            out["tls_fingerprint"] = hashlib.sha256(der).hexdigest()
     except Exception:
         pass
     return out

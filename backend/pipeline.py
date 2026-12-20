@@ -118,6 +118,7 @@ def record_enrichment(conn, record: Dict) -> None:
         "nameservers", "mx_records", "asn", "org", "tls_issuer", "tls_not_before",
         "tls_not_after", "rdap_registrar", "rdap_created", "rdap_expires", "rdap_status",
         "rdap_abuse_email", "failure_reason", "signals", "pages", "snapshots",
+        "tls_fingerprint",
     ]
     values = [record.get(column) for column in columns]
     conn.execute(

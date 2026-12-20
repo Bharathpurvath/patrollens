@@ -41,7 +41,7 @@ version; the same list is in `docs/traceability.md` mapped to the problem statem
 | Blacklist and threat-intelligence feeds | **Working for two public feeds**: OpenPhish and the Phishing Army blocklist, imported on demand with source, date and confidence recorded against every domain. URLhaus is not wired: it moved bulk exports behind an API key in October 2026 |
 | OCR of scanned documents | **Not built** (not required by this theme) |
 | Reviewer re-categorisation | **Working.** The reviewer can override the AI website type; the original stays in the assessment and the override is audited |
-| Shared-infrastructure clustering (IP, nameservers, certificate issuer) | **Working**, shown per domain. In the offline demo the replicas resolve to loopback, so no cluster appears; it needs live domains |
+| Shared-infrastructure clustering | **Working.** Groups captured domains by public IP, exact nameserver set, certificate fingerprint (not issuer: everyone shares an issuer) and DNS provider as a weak signal. The **Infrastructure** tab captures a reference set of three real IANA domains so the mechanism can be shown on real data; in the offline demo the replicas resolve to loopback and are deliberately excluded |
 | Authentication and roles | **Working.** Two roles as the requirement document sets them: an Investigating Officer does the case work, an Administrator manages accounts and reads the audit log, and neither can do the other's job. Passwords are PBKDF2-SHA256 hashed, sessions are HttpOnly cookies with an 8-hour expiry, and every login, failed attempt and account change is audited |
 | Tamil interface | **Not built.** English only |
 | Screenshot capture | **Working where Chrome or Chromium is installed**; the record says so when it is not |
@@ -75,6 +75,11 @@ The three suspect domains in the sample data point at these local replicas throu
 `enrichment.demo_hosts` in `backend/config/scoring.yaml`. Remove that block to capture the
 real domains instead. Every record captured through an override is marked
 `capture_mode: demo_replica` in the UI, so a replica can never be mistaken for a live site.
+
+Infrastructure: the **Infrastructure** tab has a **Capture reference set** button. It captures
+example.com, example.net and example.org (IANA-reserved documentation domains) for correlation
+only: they are never scored as suspects and never enter the queue. It needs internet; without
+it the tab shows no clusters.
 
 Threat feeds: the **Monitoring** tab has a **Refresh threat feeds** button. It pulls the
 OpenPhish feed and the Phishing Army blocklist, keeps the domains, and records the source,

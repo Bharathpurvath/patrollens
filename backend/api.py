@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import auth, feeds, infrastructure, llm, monitor, notices, pipeline
+from . import auth, enrich, feeds, infrastructure, llm, monitor, notices, pipeline
 from .config import BASE_DIR, CONFIG, CONFIG_PATH, DATA_DIR, DOCS_DIR, reload_config
 from .correlate import seed_intel
 from .db import audit, connect, init_db, load_json, now, rows_to_dicts
@@ -275,9 +275,46 @@ def intel_feeds(body: FeedBody, request: Request) -> dict:
         conn.close()
 
 
+class CaptureBody(BaseModel):
+    domains: List[str] = infrastructure.REFERENCE_DOMAINS
+
+
 @app.get("/api/infrastructure")
 def infrastructure_clusters() -> dict:
     return infrastructure.clusters()
+
+
+@app.post("/api/infrastructure/capture")
+def infrastructure_capture(body: CaptureBody, request: Request) -> dict:
+    """Capture a reference set for infrastructure correlation only.
+
+    These domains are never scored as suspects and never enter the patrolling
+    queue: they exist so the officer can see what shared hosting, nameservers and
+    certificates look like on real infrastructure. The default set is the three
+    IANA-reserved documentation domains, which genuinely share nameservers.
+    """
+    actor = operator(request)
+    results = []
+    conn = connect()
+    try:
+        for domain in body.domains:
+            base = registrable_domain(domain)
+            record = enrich.enrich_domain(base)
+            pipeline.record_enrichment(conn, record)
+            results.append({
+                "domain": base,
+                "http_status": record.get("http_status"),
+                "final_url": record.get("final_url"),
+                "nameservers": record.get("nameservers"),
+                "certificate": record.get("tls_issuer"),
+                "failure_reason": record.get("failure_reason"),
+            })
+        audit(conn, actor, "capture_reference", "infrastructure", ",".join(body.domains),
+              {"captured": len(results)})
+        conn.commit()
+    finally:
+        conn.close()
+    return {"captured": results, "clusters": infrastructure.clusters()}
 
 
 @app.get("/api/queue")

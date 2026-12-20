@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS enrichments (
     tls_issuer TEXT,
     tls_not_before TEXT,
     tls_not_after TEXT,
+    tls_fingerprint TEXT,
     rdap_registrar TEXT,
     rdap_created TEXT,
     rdap_expires TEXT,
@@ -189,7 +190,7 @@ def connect() -> sqlite3.Connection:
 
 
 MIGRATIONS = {
-    "enrichments": {"pages": "TEXT", "snapshots": "TEXT"},
+    "enrichments": {"pages": "TEXT", "snapshots": "TEXT", "tls_fingerprint": "TEXT"},
     "assessments": {"group_scores": "TEXT", "reviewer_type": "TEXT"},
     "intel_domains": {"confidence": "TEXT", "feed_date": "TEXT"},
 }

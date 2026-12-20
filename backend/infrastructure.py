@@ -1,9 +1,14 @@
 """Infrastructure correlation.
 
 Domains that share hosting, nameservers or a certificate usually belong to one
-operation even when the names look unrelated. This module groups the domains in
-the case file by those three signals so an officer can see the cluster instead
-of opening each domain one by one.
+operation even when the names look unrelated. This module groups the captured
+domains by those three signals so an officer can see the cluster instead of
+opening each domain one by one.
+
+Certificate issuer is deliberately not used: almost every site now sits behind
+the same three or four issuers, so clustering on "issued by Let's Encrypt" would
+group the whole internet. The certificate fingerprint is used instead, which
+means the same certificate, which means the same operator.
 
 Loopback and private addresses are ignored: in the offline demo every replica
 resolves to 127.0.0.1, and clustering on that would say nothing.
@@ -14,6 +19,9 @@ import ipaddress
 from typing import Dict, List
 
 from .db import connect, load_json
+from .extract import registrable_domain
+
+REFERENCE_DOMAINS = ["example.com", "example.net", "example.org"]
 
 
 def _is_public(value: str) -> bool:
@@ -29,16 +37,16 @@ def clusters() -> Dict:
     conn = connect()
     try:
         rows = conn.execute(
-            """SELECT e.domain, e.resolved_ips, e.nameservers, e.tls_issuer, e.org,
+            """SELECT e.domain, e.resolved_ips, e.nameservers, e.tls_issuer, e.tls_fingerprint,
                       MAX(e.checked_at) AS last_seen
-               FROM enrichments e
-               GROUP BY e.domain"""
+               FROM enrichments e GROUP BY e.domain"""
         ).fetchall()
     finally:
         conn.close()
 
     by_ip: Dict[str, set] = {}
     by_ns: Dict[str, set] = {}
+    by_ns_provider: Dict[str, set] = {}
     by_cert: Dict[str, set] = {}
     for row in rows:
         domain = row["domain"]
@@ -48,8 +56,11 @@ def clusters() -> Dict:
         nameservers = sorted(load_json(row["nameservers"], []) or [])
         if len(nameservers) >= 2:
             by_ns.setdefault(" ".join(nameservers), set()).add(domain)
-        if row["tls_issuer"]:
-            by_cert.setdefault(str(row["tls_issuer"]), set()).add(domain)
+        providers = sorted({registrable_domain(ns.rstrip(".")) for ns in nameservers if ns})
+        if providers:
+            by_ns_provider.setdefault(", ".join(providers), set()).add(domain)
+        if row["tls_fingerprint"]:
+            by_cert.setdefault(str(row["tls_fingerprint"]), set()).add(domain)
 
     def pack(kind: str, label: str, groups: Dict[str, set]) -> List[Dict]:
         out = []
@@ -63,9 +74,13 @@ def clusters() -> Dict:
     result = {
         "shared_ip": pack("shared_ip", "Domains on the same public IP address", by_ip),
         "shared_nameservers": pack("shared_nameservers", "Domains on the same nameservers", by_ns),
-        "shared_certificate": pack("shared_certificate", "Domains on the same certificate issuer", by_cert),
+        "shared_certificate": pack("shared_certificate", "Domains served by the same certificate", by_cert),
+        "shared_dns_provider": pack("shared_dns_provider",
+                                    "Domains on the same DNS provider (weak signal, common hosting)",
+                                    by_ns_provider),
     }
-    result["total_clusters"] = sum(len(value) for key, value in result.items() if key != "total_clusters")
+    result["captured_domains"] = len(rows)
+    result["total_clusters"] = sum(len(v) for k, v in result.items() if isinstance(v, list))
     return result
 
 

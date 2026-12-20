@@ -175,6 +175,20 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(action_for("/api/queue", "GET"), "read")
 
 
+class InfrastructureTests(unittest.TestCase):
+    def test_reference_domains(self):
+        from backend import infrastructure
+
+        self.assertEqual(infrastructure.REFERENCE_DOMAINS, ["example.com", "example.net", "example.org"])
+
+    def test_private_addresses_are_not_clustered(self):
+        from backend import infrastructure
+
+        self.assertFalse(infrastructure._is_public("127.0.0.1"))
+        self.assertFalse(infrastructure._is_public("192.168.1.10"))
+        self.assertTrue(infrastructure._is_public("192.0.43.8"))
+
+
 class NoticeGateTests(unittest.TestCase):
     def test_notice_refused_without_assessment(self):
         from backend import notices
