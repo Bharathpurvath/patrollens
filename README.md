@@ -35,14 +35,14 @@ version; the same list is in `docs/traceability.md` mapped to the problem statem
 | Human verification with reviewer, time and remarks | **Working** |
 | Draft Section 79(3)(b) notice in DOCX and PDF, refused until a human confirms | **Working** |
 | Monitoring re-capture with change alerts (IP, certificate, content hash, availability, payment identifiers) | **Working**, triggered by the officer or a scheduled task; there is no built-in cron |
-| Consolidated record export | **Working** (CSV; XLSX is not wired to the UI yet) |
+| Consolidated record export | **Working** (CSV from the queue, XLSX from `/api/export/records.xlsx`) |
 | Append-only audit log | **Working** |
 | Local LLM extraction | **Adapter written, disabled by default.** If Ollama is running on the same machine it can be switched on in `scoring.yaml`; the deterministic extractor carries every result in this build |
 | Blacklist and threat-intelligence feeds | **Working for two public feeds**: OpenPhish and the Phishing Army blocklist, imported on demand with source, date and confidence recorded against every domain. URLhaus is not wired: it moved bulk exports behind an API key in October 2026 |
 | OCR of scanned documents | **Not built** (not required by this theme) |
 | Reviewer re-categorisation | **Working.** The reviewer can override the AI website type; the original stays in the assessment and the override is audited |
 | Shared-infrastructure clustering (IP, nameservers, certificate issuer) | **Working**, shown per domain. In the offline demo the replicas resolve to loopback, so no cluster appears; it needs live domains |
-| Multi-user authentication and roles | **Not built.** One operator name is carried on each request and written to the audit log |
+| Authentication and roles | **Working.** Two roles as the requirement document sets them: an Investigating Officer does the case work, an Administrator manages accounts and reads the audit log, and neither can do the other's job. Passwords are PBKDF2-SHA256 hashed, sessions are HttpOnly cookies with an 8-hour expiry, and every login, failed attempt and account change is audited |
 | Tamil interface | **Not built.** English only |
 | Screenshot capture | **Working where Chrome or Chromium is installed**; the record says so when it is not |
 
@@ -56,6 +56,10 @@ Requirements: Python 3.10+.
 pip install -r requirements.txt
 python -m backend.api
 ```
+
+On first run the application creates an `admin` (Administrator) and an `officer`
+(Investigating Officer) account and writes their generated passwords once to
+`data/initial_credentials.txt` on that machine. Sign in, then press **Load sample dataset**.
 
 Open <http://127.0.0.1:8000> and press **Load sample dataset**. That seeds the
 intelligence register, ingests the synthetic complaint file and captures and scores every

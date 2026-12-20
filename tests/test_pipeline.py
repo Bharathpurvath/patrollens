@@ -143,6 +143,38 @@ class RiskTests(unittest.TestCase):
         self.assertIn(result["risk_level"], ("High", "Critical"))
 
 
+class AuthTests(unittest.TestCase):
+    def test_password_hash_roundtrip(self):
+        from backend import auth
+
+        stored = auth.hash_password("correct horse battery")
+        self.assertTrue(auth.verify_password("correct horse battery", stored))
+        self.assertFalse(auth.verify_password("wrong password", stored))
+        self.assertNotIn("correct horse", stored)
+
+    def test_role_matrix(self):
+        from backend import auth
+
+        # The officer does the case work and cannot manage accounts.
+        self.assertTrue(auth.permitted("investigating_officer", "assess"))
+        self.assertTrue(auth.permitted("investigating_officer", "notice"))
+        self.assertFalse(auth.permitted("investigating_officer", "users"))
+        # The administrator manages accounts and cannot do the case work.
+        self.assertTrue(auth.permitted("administrator", "users"))
+        self.assertTrue(auth.permitted("administrator", "audit"))
+        self.assertFalse(auth.permitted("administrator", "assess"))
+        self.assertFalse(auth.permitted("administrator", "notice"))
+
+    def test_action_mapping(self):
+        from backend.api import action_for
+
+        self.assertEqual(action_for("/api/users", "GET"), "users")
+        self.assertEqual(action_for("/api/domains/example.in/assess", "POST"), "assess")
+        self.assertEqual(action_for("/api/domains/example.in/notice", "POST"), "notice")
+        self.assertEqual(action_for("/api/ingest", "POST"), "ingest")
+        self.assertEqual(action_for("/api/queue", "GET"), "read")
+
+
 class NoticeGateTests(unittest.TestCase):
     def test_notice_refused_without_assessment(self):
         from backend import notices

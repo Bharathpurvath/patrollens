@@ -16,7 +16,9 @@ async function handle(response) {
   }
   if (!response.ok) {
     const detail = payload && payload.detail ? payload.detail : response.statusText
-    throw new Error(detail)
+    const error = new Error(detail)
+    error.status = response.status
+    throw error
   }
   return payload
 }
@@ -28,7 +30,8 @@ export function get(path) {
 export function post(path, body) {
   return fetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Operator': operator() },
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body)
   }).then(handle)
 }
@@ -38,7 +41,7 @@ export function upload(path, file) {
   data.append('file', file)
   return fetch(path, {
     method: 'POST',
-    headers: { 'X-Operator': operator() },
+    credentials: 'same-origin',
     body: data
   }).then(handle)
 }

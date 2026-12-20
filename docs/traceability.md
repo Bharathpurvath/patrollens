@@ -29,16 +29,18 @@ the whole requirement.
 | B(n) | Preserve payment and website evidence: URL, final URL, screenshot, timestamp, title, text, payment mode, gateway, UPI, QR, metadata, source reference | Done except raw HTML metadata fields (stored as page snapshots) | `backend/enrich.py`, `data/evidence/` |
 | B(o) | Generate draft Section 79(3)(b) notices with justification templates, DOCX and PDF, using the human-verified classification | Done, with per-category justification text and a hard block until a human confirms | `backend/notices.py` |
 | B(p) | Periodic monitoring of IP, DNS, hosting, registrar, SSL, content, gateway, payment identifier, related domains, blacklist status and availability, with alerts and CSV/XLSX export | IP, registrar, certificate, content hash, availability and payment identifiers are diffed and alerted. DNS/NS, hosting organisation, blacklist status and related-domain changes are not diffed yet. Trigger is manual or an external scheduler; no built-in cron | `backend/monitor.py` |
-| C | Consolidated record with the listed fields, exportable | Done as CSV (`/api/export/records.csv`) and as the domain view. XLSX export is **not** wired | `backend/api.py`, `backend/pipeline.py` |
+| C | Consolidated record with the listed fields, exportable | Done as CSV and XLSX, and as the domain view | `backend/api.py` |
+| 1.1–1.4 (users, roles, backend enforcement, hashed passwords) | Taken from the requirement document's user model: two roles, enforced on the server, hashed passwords, session expiry | Done | `backend/auth.py`, `backend/api.py` |
 | D | Fully local, local model, explainability, evidence preservation, human in the loop, configurable intelligence sources and thresholds, passive analysis, no real credentials, AI output as decision support | Local, no cloud calls; every score has written reasons; weights and floors are configurable; passive capture only; human confirmation gates enforcement | throughout |
 
 ## Known gaps, stated plainly
 
 1. URLhaus is not wired (it requires an API key); OpenPhish and Phishing Army are.
 2. The local model adapter is present but off; results in this build never depend on it.
-3. No authentication, roles or per-officer sessions; the audit log records a name supplied
-   with each request.
-4. No OCR, no XLSX export, no Tamil interface.
+3. Password hashing uses PBKDF2-SHA256 from the standard library rather than bcrypt, to avoid
+   a compiled dependency on a district laptop. The requirement document names bcrypt; the
+   properties that matter (salted, slow, one-way) are the same.
+4. No OCR and no Tamil interface.
 5. Screenshots depend on a headless browser being installed on the workstation.
 6. Monitoring has no internal scheduler.
 7. Classification is rule based; it is not trained on the Wing's own data.

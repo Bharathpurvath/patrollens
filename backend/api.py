@@ -23,8 +23,8 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import feeds, infrastructure, llm, monitor, notices, pipeline
-from .config import BASE_DIR, CONFIG, CONFIG_PATH, DOCS_DIR, reload_config
+from . import auth, feeds, infrastructure, llm, monitor, notices, pipeline
+from .config import BASE_DIR, CONFIG, CONFIG_PATH, DATA_DIR, DOCS_DIR, reload_config
 from .correlate import seed_intel
 from .db import audit, connect, init_db, load_json, now, rows_to_dicts
 from .extract import registrable_domain
@@ -36,9 +36,10 @@ REVIEW_STATUSES = {"confirmed", "rejected", "requires_examination", "benign"}
 
 
 def operator(request: Request) -> str:
-    """The reviewing officer's name. A production build would take this from an
-    authenticated session; the prototype takes it from a header and defaults to
-    'operator' so that every audit entry still names an actor."""
+    """The name written against every audited action: the signed-in user."""
+    user = getattr(request.state, "user", None)
+    if user:
+        return user["username"]
     return request.headers.get("x-operator", "operator").strip() or "operator"
 
 
@@ -63,9 +64,132 @@ class ConfigBody(BaseModel):
     risk: Optional[dict] = None
 
 
+PUBLIC_PATHS = {"/api/health", "/api/auth/login"}
+
+
+def action_for(path: str, method: str) -> str:
+    """Map a request onto the permission the role table understands."""
+    if path.startswith("/api/users"):
+        return "users"
+    if path.startswith("/api/audit"):
+        return "audit"
+    if path.startswith("/api/export"):
+        return "export"
+    if path.startswith("/api/ingest") or path.startswith("/api/demo") or path.startswith("/api/intel/seed"):
+        return "ingest"
+    if path.startswith("/api/intel/feeds"):
+        return "feeds"
+    if path.startswith("/api/monitor") or "/acknowledge" in path:
+        return "monitor"
+    if path.endswith("/assess"):
+        return "assess"
+    if path.endswith("/review"):
+        return "review"
+    if path.endswith("/notice"):
+        return "notice"
+    return "read"
+
+
+@app.middleware("http")
+async def require_session(request: Request, call_next):
+    """Every API route except health and login needs a session, and the role on
+    that session decides what the route may do."""
+    path = request.url.path
+    if not path.startswith("/api/") or path in PUBLIC_PATHS:
+        return await call_next(request)
+    token = request.cookies.get(auth.SESSION_COOKIE, "")
+    user = auth.session_user(token)
+    if not user:
+        return JSONResponse({"detail": "Sign in to continue."}, status_code=401)
+    action = action_for(path, request.method)
+    if not auth.permitted(user["role"], action):
+        return JSONResponse(
+            {"detail": f"The {auth.ROLE_LABELS.get(user['role'], user['role'])} role cannot perform this action."},
+            status_code=403,
+        )
+    request.state.user = user
+    return await call_next(request)
+
+
+class LoginBody(BaseModel):
+    username: str
+    password: str
+
+
+class UserBody(BaseModel):
+    username: str
+    password: str
+    role: str
+    display_name: str = ""
+
+
+@app.post("/api/auth/login")
+def auth_login(body: LoginBody, request: Request):
+    result = auth.login(body.username, body.password,
+                        ip=request.client.host if request.client else "")
+    if not result:
+        raise HTTPException(status_code=401, detail="Wrong username or password.")
+    response = JSONResponse({
+        "username": result["username"], "role": result["role"],
+        "display_name": result["display_name"], "expires_at": result["expires_at"],
+    })
+    response.set_cookie(auth.SESSION_COOKIE, result["token"], httponly=True,
+                        samesite="strict", max_age=auth.SESSION_HOURS * 3600, path="/")
+    return response
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request):
+    token = request.cookies.get(auth.SESSION_COOKIE, "")
+    user = getattr(request.state, "user", None)
+    auth.logout(token, actor=(user or {}).get("username", ""))
+    response = JSONResponse({"signed_out": True})
+    response.delete_cookie(auth.SESSION_COOKIE, path="/")
+    return response
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    user = getattr(request.state, "user", None)
+    if not user:
+        raise HTTPException(status_code=401, detail="Sign in to continue.")
+    return {"username": user["username"], "role": user["role"],
+            "role_label": auth.ROLE_LABELS.get(user["role"], user["role"]),
+            "display_name": user["display_name"]}
+
+
+@app.get("/api/users")
+def users_list() -> dict:
+    return {"users": auth.list_users(), "roles": auth.ROLE_LABELS}
+
+
+@app.post("/api/users")
+def users_create(body: UserBody, request: Request) -> dict:
+    try:
+        created = auth.create_user(body.username, body.password, body.role,
+                                   body.display_name, actor=operator(request))
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    return created
+
+
 @app.on_event("startup")
 def _startup() -> None:
     init_db()
+    credentials = auth.bootstrap_users()
+    if credentials:
+        path = DATA_DIR / "initial_credentials.txt"
+        path.write_text(
+            "PatrolLens first-run accounts\n"
+            "Change these before the application is used on real work.\n\n"
+            + "".join(f"{role:24s} {username:12s} {password}\n"
+                      for role, (username, password) in credentials.items()),
+            encoding="utf-8",
+        )
+        try:
+            path.chmod(0o600)
+        except OSError:
+            pass
 
 
 @app.get("/api/health")
@@ -362,6 +486,60 @@ def export_records() -> PlainTextResponse:
         ])
     return PlainTextResponse(buffer.getvalue(), media_type="text/csv",
                              headers={"Content-Disposition": "attachment; filename=patrollens_records.csv"})
+
+
+@app.get("/api/export/records.xlsx")
+def export_records_xlsx() -> FileResponse:
+    """The same consolidated record as the CSV, as a workbook an officer can file."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+
+    conn = connect()
+    try:
+        rows = conn.execute(
+            """SELECT a.*, e.final_url, e.http_status, e.snapshot_sha256, e.rdap_registrar,
+                      e.rdap_created, e.resolved_ips, e.tls_issuer
+               FROM assessments a LEFT JOIN enrichments e ON e.domain = a.domain
+               WHERE a.id IN (SELECT MAX(id) FROM assessments GROUP BY domain)
+               ORDER BY a.risk_pct DESC"""
+        ).fetchall()
+    finally:
+        conn.close()
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Website records"
+    headers = ["Complaint IDs", "Domain", "Final URL", "HTTP status", "Website type",
+               "Fraud category", "Blacklist status", "Registered", "Hosting IP", "TLS issuer",
+               "Payment risk %", "Red flags", "Criteria evaluated", "Risk %", "Risk level",
+               "AI confidence", "Evidence SHA-256", "Human verification", "Reviewer",
+               "Remarks", "Action recommended", "Date/time"]
+    sheet.append(headers)
+    for cell in sheet[1]:
+        cell.font = Font(bold=True)
+    for row in rows:
+        conn = connect()
+        try:
+            intel = conn.execute("SELECT status FROM intel_domains WHERE domain = ?",
+                                 (row["domain"],)).fetchone()
+        finally:
+            conn.close()
+        sheet.append([
+            ", ".join(load_json(row["complaint_ids"], [])), row["domain"], row["final_url"] or "",
+            row["http_status"] or "", risk_label(row["website_type"]), row["fraud_type"] or "",
+            intel["status"] if intel else "not found", row["rdap_created"] or "",
+            row["resolved_ips"] or "", row["tls_issuer"] or "", row["payment_risk_pct"],
+            row["red_flag_count"], row["applicable_criteria"], row["risk_pct"], row["risk_level"],
+            row["ai_confidence"], row["snapshot_sha256"] or "", row["human_status"],
+            row["reviewer"] or "", row["remarks"] or "", row["action_recommended"], row["created_at"],
+        ])
+    widths = [26, 26, 34, 10, 30, 22, 14, 20, 20, 26, 12, 10, 12, 10, 12, 12, 44, 16, 16, 30, 24, 22]
+    for index, width in enumerate(widths, start=1):
+        sheet.column_dimensions[chr(64 + index)].width = width
+
+    target = DOCS_DIR / "patrollens_records.xlsx"
+    workbook.save(str(target))
+    return FileResponse(str(target), filename=target.name)
 
 
 @app.get("/api/config")

@@ -4,12 +4,9 @@ __pycache__/
 .venv/
 venv/
 
-# Runtime data: the local database, captured evidence and generated documents
-data/patrollens.db
-data/patrollens.db-wal
-data/patrollens.db-shm
-data/evidence/
-data/documents/
+# Runtime data: the local database, captured evidence, generated documents and
+# the first-run account passwords. None of it belongs in a repository.
+data/
 
 # Front end
 frontend/node_modules/
