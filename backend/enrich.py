@@ -326,7 +326,12 @@ def _tls(domain: str) -> Dict:
         with socket.create_connection((domain, 443), timeout=8) as sock:
             with context.wrap_socket(sock, server_hostname=domain) as tls_sock:
                 cert = tls_sock.getpeercert()
-        issuer = {item[0]: item[1] for item in cert.get("issuer", []) if item}
+        # cert["issuer"] is a tuple of relative distinguished names, each a tuple
+        # of (key, value) pairs.
+        issuer = {}
+        for rdn in cert.get("issuer", ()) or ():
+            for key, value in rdn:
+                issuer[key] = value
         out["tls_issuer"] = issuer.get("organizationName", "") or issuer.get("commonName", "")
         out["tls_not_before"] = cert.get("notBefore", "")
         out["tls_not_after"] = cert.get("notAfter", "")
@@ -428,7 +433,10 @@ def enrich_domain(domain: str) -> Dict:
     }
     record.update(dns)
     record.update(_rdap(base))
-    record.update(_tls(base))
+    # The certificate belongs to the host actually served, which after a
+    # redirect is often www.<domain> rather than the bare domain.
+    tls_host = urlparse(main["final_url"]).hostname if main.get("final_url") else ""
+    record.update(_tls(tls_host or base))
 
     record["signals"] = json.dumps(record["signals"], ensure_ascii=False)
     record["redirect_chain"] = json.dumps(record["redirect_chain"], ensure_ascii=False)
