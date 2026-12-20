@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { get, post, upload } from '../api.js'
 import { useLang } from '../i18n.jsx'
+import { enumLabel } from '../enums.js'
 
 const LEVEL_CLASS = {
   Critical: 'pill critical',
@@ -133,12 +134,12 @@ export default function Queue({ stats, onOpen, onChanged }) {
             <tr key={row.domain} className="clickable" onClick={() => onOpen(row.domain)}>
               <td className="mono">{row.domain}</td>
               <td>{row.complaints}</td>
-              <td>{row.website_type || <span className="muted">not assessed</span>}</td>
+              <td>{row.website_type ? enumLabel(t, row.website_type) : <span className="muted">{t('value.notAssessed')}</span>}</td>
               <td>{row.risk_pct === null || row.risk_pct === undefined ? '-' : `${row.risk_pct}%`}</td>
               <td>{row.risk_level ? <span className={LEVEL_CLASS[row.risk_level] || 'pill'}>{t('risk.' + String(row.risk_level).toLowerCase())}</span> : '-'}</td>
-              <td>{row.intel_status || 'new'}</td>
-              <td>{row.human_status || '-'}</td>
-              <td>{row.action_recommended || '-'}</td>
+              <td>{enumLabel(t, row.intel_status || 'new')}</td>
+              <td>{row.human_status ? enumLabel(t, row.human_status) : '-'}</td>
+              <td>{row.action_recommended ? enumLabel(t, row.action_recommended) : '-'}</td>
               <td className="right">
                 <button
                   className="ghost"

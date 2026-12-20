@@ -276,6 +276,7 @@ table.grid td, table.grid th { overflow-wrap: anywhere; }
   background: #eef2f7;
   color: var(--ink-2);
   border: 1px solid var(--line);
+  white-space: nowrap;
 }
 
 .pill.high { background: #fdecea; color: #8a1c14; border-color: #f2c2bd; }

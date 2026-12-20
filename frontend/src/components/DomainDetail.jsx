@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { get, post } from '../api.js'
 import { useLang } from '../i18n.jsx'
+import { enumLabel } from '../enums.js'
 
 const LEVEL_CLASS = {
   Critical: 'pill critical',
@@ -151,11 +152,11 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
               <span className={LEVEL_CLASS[assessment.risk_level] || 'pill'}>{t('risk.' + String(assessment.risk_level).toLowerCase())}</span>
             ) : null}
             {assessment.risk_pct !== undefined ? <span className="pill">{assessment.risk_pct}% {t('detail.redFlagsPill')}</span> : null}
-            {assessment.website_type_label ? <span className="pill">{assessment.website_type_label}</span> : null}
+            {assessment.website_type_label ? <span className="pill">{enumLabel(t, assessment.website_type_label)}</span> : null}
             <span className="pill">
-              {t('detail.intelligencePill')}: {(record.correlation && record.correlation.status_label) || 'New'}
+              {t('detail.intelligencePill')}: {enumLabel(t, (record.correlation && record.correlation.status_label) || 'New')}
             </span>
-            <span className="pill">{t('detail.reviewPill')}: {assessment.human_status || 'pending'}</span>
+            <span className="pill">{t('detail.reviewPill')}: {enumLabel(t, assessment.human_status || 'pending')}</span>
             {enrichment.capture_mode === 'demo_replica' ? <span className="pill warn">{t('detail.demoReplica')}</span> : null}
           </div>
         </div>
@@ -194,30 +195,30 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
             {assessment.ai_confidence ? `${t('detail.confidence')} ${assessment.ai_confidence}.` : ''}
           </p>
           <h3>{t('detail.action')}</h3>
-          <p>{assessment.action_recommended || 'not assessed'}</p>
+          <p>{assessment.action_recommended ? enumLabel(t, assessment.action_recommended) : t('value.notAssessed')}</p>
         </div>
 
         <div className="card">
           <h3>{t('detail.evidence')}</h3>
           <dl className="facts">
             <dt>{t('detail.finalUrl')}</dt>
-            <dd className="mono">{enrichment.final_url || 'not reachable'}</dd>
+            <dd className="mono">{enrichment.final_url || t('value.notReachable')}</dd>
             <dt>{t('detail.httpStatus')}</dt>
-            <dd>{enrichment.http_status || 'n/a'}</dd>
+            <dd>{enrichment.http_status || t('value.na')}</dd>
             <dt>{t('detail.pageTitle')}</dt>
             <dd>{enrichment.page_title || '—'}</dd>
             <dt>{t('detail.capturedAt')}</dt>
             <dd>{enrichment.checked_at || '—'}</dd>
             <dt>{t('detail.snapshot')}</dt>
-            <dd className="mono small">{enrichment.snapshot_sha256 || 'no snapshot'}</dd>
+            <dd className="mono small">{enrichment.snapshot_sha256 || t('value.noSnapshot')}</dd>
             <dt>{t('detail.registrar')}</dt>
-            <dd>{enrichment.rdap_registrar || 'not available'}</dd>
+            <dd>{enrichment.rdap_registrar || t('value.notAvailable')}</dd>
             <dt>{t('detail.registered')}</dt>
-            <dd>{enrichment.rdap_created || 'not available'}</dd>
+            <dd>{enrichment.rdap_created || t('value.notAvailable')}</dd>
             <dt>{t('detail.hostingIp')}</dt>
-            <dd className="mono">{(enrichment.resolved_ips || []).join(', ') || 'not resolved'}</dd>
+            <dd className="mono">{(enrichment.resolved_ips || []).join(', ') || t('value.notResolved')}</dd>
             <dt>{t('detail.certificate')}</dt>
-            <dd>{enrichment.tls_issuer || 'not examined'}</dd>
+            <dd>{enrichment.tls_issuer || t('value.notExamined')}</dd>
             {enrichment.failure_reason ? (
               <>
                 <dt>{t('detail.captureFailure')}</dt>
@@ -453,7 +454,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
           <ul className="list small">
             {(record.history || []).map((item) => (
               <li key={item.id} className="mono">
-                {item.checked_at} · {item.http_status || item.failure_reason || 'n/a'} ·{' '}
+                {item.checked_at} · {item.http_status || item.failure_reason || t('value.na')} ·{' '}
                 {(item.snapshot_sha256 || '').slice(0, 16)}
               </li>
             ))}
