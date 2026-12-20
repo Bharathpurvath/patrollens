@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { get, post } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
 const LEVEL_CLASS = {
   Critical: 'pill critical',
@@ -39,13 +40,14 @@ const TYPE_OPTIONS = {
 }
 
 const REVIEW_OPTIONS = [
-  ['confirmed', 'Confirm classification'],
-  ['requires_examination', 'Requires further examination'],
-  ['rejected', 'Reject classification'],
-  ['benign', 'Mark benign / false positive']
+  ['confirmed', 'review.confirm'],
+  ['requires_examination', 'review.examine'],
+  ['rejected', 'review.reject'],
+  ['benign', 'review.benign']
 ]
 
 export default function DomainDetail({ domain, onBack, onChanged }) {
+  const { t } = useLang()
   const [record, setRecord] = useState(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -119,9 +121,9 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
     return (
       <section>
         <button className="ghost" onClick={onBack}>
-          ← Back to queue
+          ← {t('detail.back')}
         </button>
-        {error ? <div className="banner error">{error}</div> : <p className="muted">Loading…</p>}
+        {error ? <div className="banner error">{error}</div> : <p className="muted">{t('detail.loading')}</p>}
       </section>
     )
   }
@@ -138,7 +140,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
   return (
     <section>
       <button className="ghost" onClick={onBack}>
-        ← Back to queue
+        ← {t('detail.back')}
       </button>
 
       <div className="detail-head">
@@ -146,23 +148,23 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
           <h2 className="mono">{record.domain}</h2>
           <div className="pills">
             {assessment.risk_level ? (
-              <span className={LEVEL_CLASS[assessment.risk_level] || 'pill'}>{assessment.risk_level}</span>
+              <span className={LEVEL_CLASS[assessment.risk_level] || 'pill'}>{t('risk.' + String(assessment.risk_level).toLowerCase())}</span>
             ) : null}
-            {assessment.risk_pct !== undefined ? <span className="pill">{assessment.risk_pct}% red flags</span> : null}
+            {assessment.risk_pct !== undefined ? <span className="pill">{assessment.risk_pct}% {t('detail.redFlagsPill')}</span> : null}
             {assessment.website_type_label ? <span className="pill">{assessment.website_type_label}</span> : null}
             <span className="pill">
-              intelligence: {(record.correlation && record.correlation.status_label) || 'New'}
+              {t('detail.intelligencePill')}: {(record.correlation && record.correlation.status_label) || 'New'}
             </span>
-            <span className="pill">review: {assessment.human_status || 'pending'}</span>
-            {enrichment.capture_mode === 'demo_replica' ? <span className="pill warn">demo replica capture</span> : null}
+            <span className="pill">{t('detail.reviewPill')}: {assessment.human_status || 'pending'}</span>
+            {enrichment.capture_mode === 'demo_replica' ? <span className="pill warn">{t('detail.demoReplica')}</span> : null}
           </div>
         </div>
         <div className="detail-actions">
           <button className="ghost" onClick={capture} disabled={busy === 'capture'}>
-            {busy === 'capture' ? 'Capturing…' : 'Re-capture evidence'}
+            {busy === 'capture' ? '…' : t('detail.recapture')}
           </button>
           <button className="primary" onClick={draftNotice} disabled={!canDraft || busy === 'notice'}>
-            Draft 79(3)(b) notice
+            {t('detail.notice')}
           </button>
         </div>
       </div>
@@ -172,10 +174,10 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
 
       <div className="columns">
         <div className="card">
-          <h3>Risk composition</h3>
+          <h3>{t('detail.riskComposition')}</h3>
           {['domain', 'content', 'payment', 'intelligence'].map((group) => (
             <div key={group} className="bar-row">
-              <span>{group}</span>
+              <span>{t('group.' + group)}</span>
               <div className="bar">
                 <div
                   className="bar-fill"
@@ -183,58 +185,58 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
                 />
               </div>
               <span className="mono">
-                {groups[group] === null || groups[group] === undefined ? 'not evaluated' : `${groups[group]}%`}
+                {groups[group] === null || groups[group] === undefined ? t('detail.notEvaluated') : `${groups[group]}%`}
               </span>
             </div>
           ))}
           <p className="muted small">
-            {assessment.red_flag_count} red flags out of {assessment.applicable_criteria} criteria that could be
-            evaluated. {assessment.ai_confidence ? `Classification confidence ${assessment.ai_confidence}.` : ''}
+            {assessment.red_flag_count} / {assessment.applicable_criteria} {t('detail.flagsLine')}{' '}
+            {assessment.ai_confidence ? `${t('detail.confidence')} ${assessment.ai_confidence}.` : ''}
           </p>
-          <h3>Recommended action</h3>
+          <h3>{t('detail.action')}</h3>
           <p>{assessment.action_recommended || 'not assessed'}</p>
         </div>
 
         <div className="card">
-          <h3>Evidence captured</h3>
+          <h3>{t('detail.evidence')}</h3>
           <dl className="facts">
-            <dt>Final URL</dt>
+            <dt>{t('detail.finalUrl')}</dt>
             <dd className="mono">{enrichment.final_url || 'not reachable'}</dd>
-            <dt>HTTP status</dt>
+            <dt>{t('detail.httpStatus')}</dt>
             <dd>{enrichment.http_status || 'n/a'}</dd>
-            <dt>Page title</dt>
+            <dt>{t('detail.pageTitle')}</dt>
             <dd>{enrichment.page_title || '—'}</dd>
-            <dt>Captured at</dt>
+            <dt>{t('detail.capturedAt')}</dt>
             <dd>{enrichment.checked_at || '—'}</dd>
-            <dt>Snapshot SHA-256</dt>
+            <dt>{t('detail.snapshot')}</dt>
             <dd className="mono small">{enrichment.snapshot_sha256 || 'no snapshot'}</dd>
-            <dt>Registrar</dt>
+            <dt>{t('detail.registrar')}</dt>
             <dd>{enrichment.rdap_registrar || 'not available'}</dd>
-            <dt>Registered</dt>
+            <dt>{t('detail.registered')}</dt>
             <dd>{enrichment.rdap_created || 'not available'}</dd>
-            <dt>Hosting IP</dt>
+            <dt>{t('detail.hostingIp')}</dt>
             <dd className="mono">{(enrichment.resolved_ips || []).join(', ') || 'not resolved'}</dd>
-            <dt>Certificate</dt>
+            <dt>{t('detail.certificate')}</dt>
             <dd>{enrichment.tls_issuer || 'not examined'}</dd>
             {enrichment.failure_reason ? (
               <>
-                <dt>Capture failure</dt>
+                <dt>{t('detail.captureFailure')}</dt>
                 <dd className="warn-text">{enrichment.failure_reason}</dd>
               </>
             ) : null}
-            <dt>Screenshot</dt>
+            <dt>{t('detail.screenshot')}</dt>
             <dd>
               {enrichment.screenshot_path ? (
                 <a href={`/api/evidence/${record.domain}/${enrichment.screenshot_path.split('/').pop()}`}>
-                  View captured screenshot
+                  {t('detail.viewScreenshot')}
                 </a>
               ) : (
-                <span className="muted">no headless browser on this machine</span>
+                <span className="muted">{t('detail.noBrowser')}</span>
               )}
             </dd>
             {(enrichment.snapshots || []).length ? (
               <>
-                <dt>Page snapshots</dt>
+                <dt>{t('detail.pageSnapshots')}</dt>
                 <dd>
                   {(enrichment.snapshots || []).map((snapshot, index) => (
                     <a
@@ -252,7 +254,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
           </dl>
           {enrichment.pages && enrichment.pages.length > 1 ? (
             <>
-              <h4>Pages visited</h4>
+              <h4>{t('detail.pagesVisited')}</h4>
               <ul className="list">
                 {enrichment.pages.map((page, index) => (
                   <li key={index} className="mono small">
@@ -267,13 +269,13 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
       </div>
 
       <div className="card">
-        <h3>Red flags that fired</h3>
+        <h3>{t('detail.flags')}</h3>
         <table className="grid compact">
           <thead>
             <tr>
-              <th>Flag</th>
-              <th>Reason</th>
-              <th>Weight</th>
+              <th>{t('detail.col.flag')}</th>
+              <th>{t('detail.col.reason')}</th>
+              <th>{t('detail.col.weight')}</th>
             </tr>
           </thead>
           <tbody>
@@ -295,7 +297,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
         </table>
         {floors.length ? (
           <div className="floor-note">
-            <strong>Minimum score applied:</strong>
+            <strong>{t('detail.minScore')}</strong>
             <ul className="list small">
               {floors.map((item) => (
                 <li key={item.flag}>{item.reason}</li>
@@ -318,7 +320,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
       </div>
 
       <div className="card">
-        <h3>Payment intelligence</h3>
+        <h3>{t('detail.payment')}</h3>
         <p className="muted small">
           Payment risk {assessment.payment_risk_pct === null || assessment.payment_risk_pct === undefined
             ? 'not scored'
@@ -328,9 +330,9 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
         <table className="grid compact">
           <thead>
             <tr>
-              <th>Mode</th>
-              <th>Value</th>
-              <th>Where it was found</th>
+              <th>{t('detail.col.mode')}</th>
+              <th>{t('detail.col.value')}</th>
+              <th>{t('detail.col.where')}</th>
             </tr>
           </thead>
           <tbody>
@@ -354,7 +356,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
 
       <div className="columns">
         <div className="card">
-          <h3>Complaints naming this domain</h3>
+          <h3>{t('detail.complaints')}</h3>
           <ul className="list">
             {(record.complaints || []).map((complaint) => (
               <li key={complaint.complaint_id}>
@@ -363,21 +365,21 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
                 <p className="small muted">{complaint.additional_info}</p>
               </li>
             ))}
-            {!(record.complaints || []).length ? <li className="muted">No complaint on record.</li> : null}
+            {!(record.complaints || []).length ? <li className="muted">{t('detail.noComplaint')}</li> : null}
           </ul>
         </div>
 
         <div className="card">
-          <h3>Shared indicators (cross-case links)</h3>
+          <h3>{t('detail.links')}</h3>
           <ul className="list small">
             {(record.related || []).map((item, index) => (
               <li key={index}>
                 <span className="mono">{item.kind}</span> {item.value} → {item.complaint_id}
               </li>
             ))}
-            {!(record.related || []).length ? <li className="muted">No shared indicator with another complaint.</li> : null}
+            {!(record.related || []).length ? <li className="muted">{t('detail.noSharedIndicator')}</li> : null}
           </ul>
-          <h4>Shared infrastructure</h4>
+          <h4>{t('detail.infrastructure')}</h4>
           <ul className="list small">
             {(record.infrastructure || []).map((cluster, index) => (
               <li key={index}>
@@ -386,10 +388,10 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
               </li>
             ))}
             {!(record.infrastructure || []).length ? (
-              <li className="muted">No shared hosting, nameserver or certificate cluster yet.</li>
+              <li className="muted">{t('detail.noCluster')}</li>
             ) : null}
           </ul>
-          <h4>Similar known domains</h4>
+          <h4>{t('detail.similar')}</h4>
           <ul className="list small">
             {((record.correlation && record.correlation.similar_domains) || []).map((item, index) => (
               <li key={index}>
@@ -397,37 +399,34 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
               </li>
             ))}
             {!((record.correlation && record.correlation.similar_domains) || []).length ? (
-              <li className="muted">None found.</li>
+              <li className="muted">{t('detail.noneFound')}</li>
             ) : null}
           </ul>
         </div>
       </div>
 
       <div className="card">
-        <h3>Human verification</h3>
-        <p className="muted small">
-          A notice can only be drafted after an officer has reviewed the classification. The reviewer, time and
-          remarks are written to the audit log.
-        </p>
+        <h3>{t('detail.review')}</h3>
+        <p className="muted small">{t('detail.reviewNote')}</p>
         <textarea
           rows={3}
-          placeholder="Reviewer remarks"
+          placeholder={t('detail.remarks')}
           value={remarks}
           onChange={(event) => setRemarks(event.target.value)}
         />
         <label className="small muted" style={{ display: 'block', margin: '8px 0 4px' }}>
-          Re-categorise, if the AI classification is wrong
+          {t('detail.reclassify')}
         </label>
         <select value={reclassify} onChange={(event) => setReclassify(event.target.value)}>
-          <option value="">Keep AI classification</option>
+          <option value="">{t('detail.keepAi')}</option>
           {Object.entries(TYPE_OPTIONS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
         <div className="toolbar">
-          {REVIEW_OPTIONS.map(([value, label]) => (
+          {REVIEW_OPTIONS.map(([value, key]) => (
             <button key={value} className="ghost" onClick={() => review(value)} disabled={busy === 'review'}>
-              {label}
+              {t(key)}
             </button>
           ))}
         </div>
@@ -435,7 +434,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
 
       <div className="columns">
         <div className="card">
-          <h3>Draft notices</h3>
+          <h3>{t('detail.notices')}</h3>
           <ul className="list small">
             {(record.notices || []).map((notice, index) => (
               <li key={index}>
@@ -446,11 +445,11 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
                 </div>
               </li>
             ))}
-            {!(record.notices || []).length ? <li className="muted">No notice drafted yet.</li> : null}
+            {!(record.notices || []).length ? <li className="muted">{t('detail.noNotice')}</li> : null}
           </ul>
         </div>
         <div className="card">
-          <h3>Capture history &amp; alerts</h3>
+          <h3>{t('detail.history')}</h3>
           <ul className="list small">
             {(record.history || []).map((item) => (
               <li key={item.id} className="mono">
@@ -459,7 +458,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
               </li>
             ))}
           </ul>
-          <h4>Alerts</h4>
+          <h4>{t('detail.alerts')}</h4>
           <ul className="list small">
             {(record.alerts || []).map((alert) => (
               <li key={alert.id}>
@@ -467,7 +466,7 @@ export default function DomainDetail({ domain, onBack, onChanged }) {
                 <div className="muted">{alert.detail}</div>
               </li>
             ))}
-            {!(record.alerts || []).length ? <li className="muted">No alerts.</li> : null}
+            {!(record.alerts || []).length ? <li className="muted">{t('detail.noAlerts')}</li> : null}
           </ul>
         </div>
       </div>

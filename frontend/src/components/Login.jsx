@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
 import { post } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
 export default function Login({ onSignedIn }) {
+  const { t } = useLang()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -27,21 +29,21 @@ export default function Login({ onSignedIn }) {
         <div className="brand login-brand">
           <span className="mark">PL</span>
           <div>
-            <h1>PatrolLens</h1>
-            <p>Cyber Patrolling &amp; Digital Intelligence console</p>
+            <h1>{t('app.name')}</h1>
+            <p>{t('app.tagline')}</p>
           </div>
         </div>
         <label>
-          <span>Username</span>
+          <span>{t('login.username')}</span>
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
         </label>
         <label>
-          <span>Password</span>
+          <span>{t('login.password')}</span>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error ? <div className="banner error">{error}</div> : null}
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? t('login.signingIn') : t('login.signIn')}
         </button>
         <p className="muted small">
           First run creates an administrator and an officer account. The passwords are written once to

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { get, post } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
 export default function Alerts({ onChanged }) {
+  const { t } = useLang()
   const [alerts, setAlerts] = useState([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -71,15 +73,12 @@ export default function Alerts({ onChanged }) {
     <section>
       <div className="toolbar">
         <button className="primary" onClick={runMonitor} disabled={busy}>
-          {busy ? 'Re-checking websites…' : 'Run monitoring check now'}
+          {busy ? '…' : t('monitor.run')}
         </button>
         <button className="ghost" onClick={refreshFeeds} disabled={busy}>
-          Refresh threat feeds (OpenPhish, Phishing Army)
+          {t('monitor.feeds')}
         </button>
-        <span className="muted small">
-          Re-captures every medium, high and blacklisted website and reports what changed since the last capture.
-          Feed domains are recorded with their source and confidence and are never visited.
-        </span>
+        <span className="muted small">{t('alerts.note')}</span>
       </div>
 
       {message ? <div className="banner ok">{message}</div> : null}
@@ -98,10 +97,10 @@ export default function Alerts({ onChanged }) {
       <table className="grid">
         <thead>
           <tr>
-            <th>When</th>
-            <th>Domain</th>
-            <th>Change</th>
-            <th>Detail</th>
+            <th>{t('alerts.col.when')}</th>
+            <th>{t('alerts.col.domain')}</th>
+            <th>{t('alerts.col.change')}</th>
+            <th>{t('alerts.col.detail')}</th>
             <th />
           </tr>
         </thead>
@@ -114,7 +113,7 @@ export default function Alerts({ onChanged }) {
               <td className="small">{alert.detail}</td>
               <td className="right">
                 <button className="ghost" onClick={() => acknowledge(alert.id)}>
-                  Acknowledge
+                  {t('alerts.ack')}
                 </button>
               </td>
             </tr>
@@ -122,7 +121,7 @@ export default function Alerts({ onChanged }) {
           {!alerts.length ? (
             <tr>
               <td colSpan={5} className="empty">
-                No open alerts. Run a monitoring check to compare each website with its last capture.
+                {t('alerts.empty')}
               </td>
             </tr>
           ) : null}

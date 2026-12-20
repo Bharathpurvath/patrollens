@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { get, post } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
-const ROLES = {
-  investigating_officer: 'Investigating Officer',
-  administrator: 'Administrator'
+const ROLE_KEY = {
+  investigating_officer: 'role.officer',
+  administrator: 'role.admin'
 }
 
 export default function Users() {
+  const { t } = useLang()
   const [users, setUsers] = useState([])
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -38,15 +40,15 @@ export default function Users() {
     <section>
       <div className="columns">
         <div className="card">
-          <h3>Accounts</h3>
+          <h3>{t('nav.users')}</h3>
           <table className="grid compact">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Active</th>
-                <th>Created</th>
+                <th>{t('users.col.username')}</th>
+                <th>{t('users.col.name')}</th>
+                <th>{t('users.col.role')}</th>
+                <th>{t('users.col.active')}</th>
+                <th>{t('users.col.created')}</th>
               </tr>
             </thead>
             <tbody>
@@ -54,46 +56,43 @@ export default function Users() {
                 <tr key={user.username}>
                   <td className="mono">{user.username}</td>
                   <td>{user.display_name}</td>
-                  <td>{ROLES[user.role] || user.role}</td>
+                  <td>{ROLE_KEY[user.role] ? t(ROLE_KEY[user.role]) : user.role}</td>
                   <td>{user.active ? 'yes' : 'no'}</td>
                   <td className="small">{user.created_at}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="muted small">
-            An administrator manages accounts and reads the audit log. An investigating officer does the case
-            work and cannot manage accounts. Neither role can do the other's job.
-          </p>
+          <p className="muted small">{t('users.rolesNote')}</p>
         </div>
 
         <div className="card">
-          <h3>Add an account</h3>
+          <h3>{t('users.add')}</h3>
           <form onSubmit={create} className="stack">
             <label>
-              <span>Username</span>
+              <span>{t('users.col.username')}</span>
               <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
             </label>
             <label>
-              <span>Full name</span>
+              <span>{t('users.fullName')}</span>
               <input value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
             </label>
             <label>
-              <span>Role</span>
+              <span>{t('users.col.role')}</span>
               <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                <option value="investigating_officer">Investigating Officer</option>
-                <option value="administrator">Administrator</option>
+                <option value="investigating_officer">{t('role.officer')}</option>
+                <option value="administrator">{t('role.admin')}</option>
               </select>
             </label>
             <label>
-              <span>Initial password (10 characters or more)</span>
+              <span>{t('users.initialPassword')}</span>
               <input
                 type="password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
             </label>
-            <button className="primary" type="submit">Create account</button>
+            <button className="primary" type="submit">{t('users.create')}</button>
           </form>
           {message ? <div className="banner ok">{message}</div> : null}
           {error ? <div className="banner error">{error}</div> : null}

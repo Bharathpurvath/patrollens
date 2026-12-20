@@ -8,17 +8,18 @@ import AuditLog from './components/AuditLog.jsx'
 import Users from './components/Users.jsx'
 import Infrastructure from './components/Infrastructure.jsx'
 import Login from './components/Login.jsx'
+import { LangProvider, useLang } from './i18n.jsx'
 
 const OFFICER_TABS = [
-  { id: 'queue', label: 'Patrolling queue' },
-  { id: 'complaints', label: 'Complaints' },
-  { id: 'alerts', label: 'Monitoring' },
-  { id: 'infrastructure', label: 'Infrastructure' }
+  { id: 'queue', label: 'nav.queue' },
+  { id: 'complaints', label: 'nav.complaints' },
+  { id: 'alerts', label: 'nav.alerts' },
+  { id: 'infrastructure', label: 'nav.infrastructure' }
 ]
 
 const ADMIN_TABS = [
-  { id: 'users', label: 'Accounts' },
-  { id: 'audit', label: 'Audit log' }
+  { id: 'users', label: 'nav.users' },
+  { id: 'audit', label: 'nav.audit' }
 ]
 
 function domainFromHash() {
@@ -26,7 +27,8 @@ function domainFromHash() {
   return match ? decodeURIComponent(match[1]) : null
 }
 
-export default function App() {
+function Shell() {
+  const { lang, setLang, t } = useLang()
   const [user, setUser] = useState(null)
   const [checked, setChecked] = useState(false)
   const [tab, setTab] = useState('queue')
@@ -104,16 +106,25 @@ export default function App() {
         <div className="brand">
           <span className="mark">PL</span>
           <div>
-            <h1>PatrolLens</h1>
-            <p>Cyber Patrolling &amp; Digital Intelligence console</p>
+            <h1>{t('app.name')}</h1>
+            <p>{t('app.tagline')}</p>
           </div>
         </div>
         <div className="topbar-right">
           <span className="who">
-            <strong>{user.display_name || user.username}</strong>
-            <span>{user.role_label || user.role}</span>
+            <strong>{user.display_name && user.display_name !== 'Investigating Officer' ? user.display_name : (user.role === 'administrator' ? t('role.admin') : t('role.officer'))}</strong>
+            {user.display_name && user.display_name !== (user.role_label || user.role) ? (
+              <span>{user.role === 'administrator' ? t('role.admin') : user.role === 'investigating_officer' ? t('role.officer') : (user.role_label || user.role)}</span>
+            ) : null}
           </span>
-          <button className="ghost on-dark" onClick={signOut}>Sign out</button>
+          <button
+            className="ghost on-dark"
+            onClick={() => setLang(lang === 'ta' ? 'en' : 'ta')}
+            title="Interface language"
+          >
+            {lang === 'ta' ? 'English' : 'தமிழ்'}
+          </button>
+          <button className="ghost on-dark" onClick={signOut}>{t('nav.signOut')}</button>
         </div>
       </header>
 
@@ -129,12 +140,12 @@ export default function App() {
               closeDomain()
             }}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
         {stats && user.role !== 'administrator' ? (
           <span className="tab-stats">
-            {stats.complaints} complaints · {stats.domains} domains · {stats.pending_review} awaiting review
+            {stats.complaints} {t('stat.complaints')} · {stats.domains} {t('stat.domains')} · {stats.pending_review} {t('stat.pending')}
           </span>
         ) : null}
       </nav>
@@ -151,9 +162,15 @@ export default function App() {
         {!selected && activeTab === 'users' ? <Users /> : null}
       </main>
 
-      <footer>
-        Every score is decision support. Human verification is recorded before any enforcement action.
-      </footer>
+      <footer>{t('footer.note')}</footer>
     </div>
+  )
+}
+
+export default function App() {
+  return (
+    <LangProvider>
+      <Shell />
+    </LangProvider>
   )
 }

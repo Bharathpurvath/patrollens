@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { get, post } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
-const KIND_LABEL = {
-  shared_ip: 'Shared IP address',
-  shared_nameservers: 'Shared nameservers',
-  shared_certificate: 'Same certificate'
+const KIND_KEY = {
+  shared_ip: 'infra.kind.ip',
+  shared_nameservers: 'infra.kind.ns',
+  shared_certificate: 'infra.kind.cert',
+  shared_dns_provider: 'infra.kind.dns'
 }
 
 export default function Infrastructure() {
+  const { t } = useLang()
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -30,8 +33,8 @@ export default function Infrastructure() {
       setData(result.clusters)
       const failed = result.captured.filter((c) => c.failure_reason)
       setMessage(
-        `Captured ${result.captured.length - failed.length} of ${result.captured.length} reference domains. ` +
-          `${result.clusters.total_clusters} cluster(s) found across ${result.clusters.captured_domains} captured domains.`
+        `${result.captured.length - failed.length} / ${result.captured.length} ${t('infra.referenceCaptured')}, ` +
+          `${result.clusters.total_clusters} ${t('infra.clustersFound')}`
       )
     } catch (e) {
       setError(e.message)
@@ -44,7 +47,8 @@ export default function Infrastructure() {
     ? [
         ['shared_ip', data.shared_ip || []],
         ['shared_nameservers', data.shared_nameservers || []],
-        ['shared_certificate', data.shared_certificate || []]
+        ['shared_certificate', data.shared_certificate || []],
+        ['shared_dns_provider', data.shared_dns_provider || []]
       ]
     : []
 
@@ -52,12 +56,9 @@ export default function Infrastructure() {
     <section>
       <div className="toolbar">
         <button className="primary" onClick={captureReference} disabled={busy}>
-          {busy ? 'Capturing…' : 'Capture reference set'}
+          {busy ? t('infra.capturing') : t('infra.capture')}
         </button>
-        <span className="muted small">
-          Captures example.com, example.net and example.org for infrastructure correlation only. They are never scored
-          as suspects and never enter the queue. Needs internet; the application works without it.
-        </span>
+        <span className="muted small">{t('infra.note')}</span>
       </div>
 
       {message ? <div className="banner ok">{message}</div> : null}
@@ -65,20 +66,20 @@ export default function Infrastructure() {
 
       {data ? (
         <p className="muted small">
-          {data.captured_domains} domains captured, {data.total_clusters} cluster(s) found. A cluster needs at least two
-          domains on the same signal.
+          {data.captured_domains} {t('infra.domainsCaptured')} · {data.total_clusters} {t('infra.clustersFound')}{' '}
+          {t('infra.clusterRule')}
         </p>
       ) : null}
 
       {groups.map(([kind, list]) => (
         <div className="card" key={kind}>
-          <h3>{KIND_LABEL[kind]}</h3>
+          <h3>{t(KIND_KEY[kind])}</h3>
           {list.length ? (
             <table className="grid compact">
               <thead>
                 <tr>
-                  <th>{KIND_LABEL[kind]}</th>
-                  <th>Domains</th>
+                  <th>{t(KIND_KEY[kind])}</th>
+                  <th>{t('infra.col.domains')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -91,7 +92,7 @@ export default function Infrastructure() {
               </tbody>
             </table>
           ) : (
-            <p className="muted">No cluster on this signal yet.</p>
+            <p className="muted">{t('infra.noCluster')}</p>
           )}
         </div>
       ))}

@@ -16,3 +16,4 @@ frontend/.vite/
 .vscode/
 .idea/
 .DS_Store
+node_modules/

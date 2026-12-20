@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { get } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
 export default function AuditLog() {
+  const { t } = useLang()
   const [entries, setEntries] = useState([])
   const [error, setError] = useState('')
 
@@ -14,17 +16,15 @@ export default function AuditLog() {
   return (
     <section>
       {error ? <div className="banner error">{error}</div> : null}
-      <p className="muted small">
-        Append-only. The application never updates or deletes an entry, including for administrators.
-      </p>
+      <p className="muted small">{t('audit.note')}</p>
       <table className="grid compact">
         <thead>
           <tr>
-            <th>Time</th>
-            <th>Actor</th>
-            <th>Action</th>
-            <th>Object</th>
-            <th>Detail</th>
+            <th>{t('audit.col.time')}</th>
+            <th>{t('audit.col.actor')}</th>
+            <th>{t('audit.col.action')}</th>
+            <th>{t('audit.col.object')}</th>
+            <th>{t('audit.col.detail')}</th>
           </tr>
         </thead>
         <tbody>
@@ -42,7 +42,7 @@ export default function AuditLog() {
           {!entries.length ? (
             <tr>
               <td colSpan={5} className="empty">
-                Nothing logged yet.
+                {t('audit.empty')}
               </td>
             </tr>
           ) : null}

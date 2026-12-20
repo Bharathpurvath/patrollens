@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { get, post, upload } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
 const LEVEL_CLASS = {
   Critical: 'pill critical',
@@ -9,6 +10,7 @@ const LEVEL_CLASS = {
 }
 
 export default function Queue({ stats, onOpen, onChanged }) {
+  const { t } = useLang()
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
@@ -88,24 +90,24 @@ export default function Queue({ stats, onOpen, onChanged }) {
   return (
     <section>
       <div className="stat-row">
-        <Stat label="Complaints" value={stats ? stats.complaints : '-'} />
-        <Stat label="Indicators" value={stats ? stats.indicators : '-'} />
-        <Stat label="Websites" value={stats ? stats.domains : '-'} />
-        <Stat label="High risk" value={stats ? stats.high_risk : '-'} tone="danger" />
-        <Stat label="Awaiting review" value={stats ? stats.pending_review : '-'} tone="warn" />
-        <Stat label="Open alerts" value={stats ? stats.alerts : '-'} />
+        <Stat label={t('stat.complaints')} value={stats ? stats.complaints : '-'} />
+        <Stat label={t('stat.indicators')} value={stats ? stats.indicators : '-'} />
+        <Stat label={t('stat.domains')} value={stats ? stats.domains : '-'} />
+        <Stat label={t('stat.highRisk')} value={stats ? stats.high_risk : '-'} tone="danger" />
+        <Stat label={t('stat.pending')} value={stats ? stats.pending_review : '-'} tone="warn" />
+        <Stat label={t('stat.alerts')} value={stats ? stats.alerts : '-'} />
       </div>
 
       <div className="toolbar">
         <button className="primary" onClick={seedDemo} disabled={busy === 'demo'}>
-          {busy === 'demo' ? 'Loading sample data…' : 'Load sample dataset'}
+          {busy === 'demo' ? '…' : t('queue.loadSample')}
         </button>
         <label className="file-button">
-          {busy === 'ingest' ? 'Ingesting…' : 'Ingest complaint file (.xlsx / .csv)'}
+          {busy === 'ingest' ? '…' : t('queue.ingest')}
           <input ref={fileRef} type="file" accept=".xlsx,.xlsm,.csv" onChange={ingest} disabled={busy === 'ingest'} />
         </label>
         <a className="link-button" href="/api/export/records.csv">
-          Export consolidated records (CSV)
+          {t('queue.export')}
         </a>
       </div>
 
@@ -115,14 +117,14 @@ export default function Queue({ stats, onOpen, onChanged }) {
       <table className="grid">
         <thead>
           <tr>
-            <th>Domain</th>
-            <th>Complaints</th>
-            <th>Website type</th>
-            <th>Risk</th>
-            <th>Level</th>
-            <th>Intelligence</th>
-            <th>Review</th>
-            <th>Recommended action</th>
+            <th>{t('queue.col.domain')}</th>
+            <th>{t('queue.col.complaints')}</th>
+            <th>{t('queue.col.type')}</th>
+            <th>{t('queue.col.risk')}</th>
+            <th>{t('queue.col.level')}</th>
+            <th>{t('queue.col.intel')}</th>
+            <th>{t('queue.col.review')}</th>
+            <th>{t('queue.col.action')}</th>
             <th />
           </tr>
         </thead>
@@ -133,7 +135,7 @@ export default function Queue({ stats, onOpen, onChanged }) {
               <td>{row.complaints}</td>
               <td>{row.website_type || <span className="muted">not assessed</span>}</td>
               <td>{row.risk_pct === null || row.risk_pct === undefined ? '-' : `${row.risk_pct}%`}</td>
-              <td>{row.risk_level ? <span className={LEVEL_CLASS[row.risk_level] || 'pill'}>{row.risk_level}</span> : '-'}</td>
+              <td>{row.risk_level ? <span className={LEVEL_CLASS[row.risk_level] || 'pill'}>{t('risk.' + String(row.risk_level).toLowerCase())}</span> : '-'}</td>
               <td>{row.intel_status || 'new'}</td>
               <td>{row.human_status || '-'}</td>
               <td>{row.action_recommended || '-'}</td>
@@ -146,7 +148,7 @@ export default function Queue({ stats, onOpen, onChanged }) {
                   }}
                   disabled={busy === row.domain}
                 >
-                  {busy === row.domain ? 'Capturing…' : 'Re-capture'}
+                  {busy === row.domain ? '…' : t('queue.recapture')}
                 </button>
               </td>
             </tr>
@@ -154,7 +156,7 @@ export default function Queue({ stats, onOpen, onChanged }) {
           {!rows.length ? (
             <tr>
               <td colSpan={9} className="empty">
-                No websites yet. Load the sample dataset or ingest a complaint file.
+                {t('queue.empty')}
               </td>
             </tr>
           ) : null}

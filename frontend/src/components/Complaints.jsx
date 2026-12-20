@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { get } from '../api.js'
+import { useLang } from '../i18n.jsx'
 
 export default function Complaints({ onOpenDomain }) {
+  const { t } = useLang()
   const [complaints, setComplaints] = useState([])
   const [selected, setSelected] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -28,14 +30,14 @@ export default function Complaints({ onOpenDomain }) {
       {error ? <div className="banner error">{error}</div> : null}
       <div className="columns">
         <div className="card">
-          <h3>Complaints</h3>
+          <h3>{t('nav.complaints')}</h3>
           <table className="grid compact">
             <thead>
               <tr>
-                <th>Complaint</th>
-                <th>Date</th>
-                <th>District</th>
-                <th>Indicators</th>
+                <th>{t('complaints.col.id')}</th>
+                <th>{t('complaints.col.date')}</th>
+                <th>{t('complaints.col.district')}</th>
+                <th>{t('complaints.col.indicators')}</th>
               </tr>
             </thead>
             <tbody>
@@ -54,7 +56,7 @@ export default function Complaints({ onOpenDomain }) {
               {!complaints.length ? (
                 <tr>
                   <td colSpan={4} className="empty">
-                    No complaints loaded yet.
+                    {t('complaints.empty')}
                   </td>
                 </tr>
               ) : null}
@@ -63,18 +65,18 @@ export default function Complaints({ onOpenDomain }) {
         </div>
 
         <div className="card">
-          <h3>Extracted indicators</h3>
+          <h3>{t('complaints.extracted')}</h3>
           {!detail ? (
-            <p className="muted">Select a complaint to see what was extracted from it.</p>
+            <p className="muted">{t('complaints.select')}</p>
           ) : (
             <>
               <p className="small muted">{detail.complaint.additional_info}</p>
               <table className="grid compact">
                 <thead>
                   <tr>
-                    <th>Kind</th>
-                    <th>Value</th>
-                    <th>Source in the text</th>
+                    <th>{t('complaints.col.kind')}</th>
+                    <th>{t('complaints.col.value')}</th>
+                    <th>{t('complaints.col.source')}</th>
                   </tr>
                 </thead>
                 <tbody>
