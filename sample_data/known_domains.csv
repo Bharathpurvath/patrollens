@@ -1,0 +1,11 @@
+domain,status,source,reason,notes
+kavipay.in,whitelist,Internal verification,"Genuine KaviPay wallet domain, confirmed with the company",Verified 2026-11-20
+nallaloan.in,whitelist,Internal verification,Genuine Nalla Loan NBFC domain,Verified 2026-11-22
+chennaimart.in,whitelist,Internal verification,Genuine ChennaiMart e-commerce domain,Verified 2026-11-25
+example.com,whitelist,IANA reserved,"Reserved documentation domain, used as a benign control",
+kavipay-secure-login.in,watchlist,Internal complaint register,"Reported in two complaints in December 2026, under monitoring",First seen 2026-12-02
+quickcash-loan-apply.in,blacklist,Demo threat feed (imported CSV),"Loan-fee fraud cluster, 41 complaints nationally",Feed dated 2026-12-01
+tneb-bill-pay.in,actioned,Internal action register,Blocking notice issued under Section 79(3)(b) on 2026-11-28,Notice ref CCW/BLOCK/2026/1187
+tnjobs-apply.in,watchlist,Internal complaint register,"Job registration fee scam, two complaints",
+pay-secure-checkout.in,blacklist,Demo threat feed (imported CSV),Payment collection page reused across UPI fraud clusters,Feed dated 2026-12-01
+kavipay-invest.in,reported,Internal complaint register,Investment dashboard impersonating KaviPay,

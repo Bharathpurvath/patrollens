@@ -1,0 +1,21 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data: the local database, captured evidence and generated documents
+data/patrollens.db
+data/patrollens.db-wal
+data/patrollens.db-shm
+data/evidence/
+data/documents/
+
+# Front end
+frontend/node_modules/
+frontend/.vite/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store

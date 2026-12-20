@@ -1,0 +1,105 @@
+# PatrolLens scoring configuration
+#
+# Every number here is meant to be changed by the Cyber Crime Wing without
+# touching code. Weights are relative: only their ratios matter.
+#
+# The API exposes PUT /api/config, which rewrites this file. Editing it by hand
+# is equally valid; the application reloads it on the next assessment.
+
+app:
+  name: PatrolLens
+  version: "0.1.0"
+
+enrichment:
+  user_agent: "PatrolLens/0.1 (authorised cyber patrolling research tool)"
+  http_timeout_seconds: 10
+  max_redirects: 5
+  max_body_bytes: 600000
+  screenshot_enabled: true
+  rdap_enabled: true
+  tls_enabled: true
+  dns_enabled: true
+
+  # Demo replicas. When the sample dataset is used offline, these domains are
+  # served by tools/serve_mock_sites.py instead of the real internet. Delete
+  # this block to capture the live domains instead. Every record captured
+  # through an override is marked capture_mode: demo_replica.
+  demo_hosts:
+    kavipay-secure-login.in: "http://127.0.0.1:8091/verify"
+    quickcash-loan-apply.in: "http://127.0.0.1:8092/"
+    chennaimart-offer.in: "http://127.0.0.1:8093/"
+
+llm:
+  enabled: false
+  provider: ollama
+  base_url: "http://127.0.0.1:11434"
+  model: "llama3.1:8b"
+  timeout_seconds: 45
+
+# Weights of the fifteen payment red flags in the problem statement.
+payment_flags:
+  p01_anonymous_transfer: 7
+  p02_personal_account: 8
+  p03_third_party_beneficiary: 6
+  p04_upi_entity_mismatch: 8
+  p05_multiple_upi_identifiers: 5
+  p06_payment_link_unknown_domain: 6
+  p07_unidentified_gateway: 5
+  p08_unauthorised_gateway: 7
+  p09_gateway_domain_mismatch: 6
+  p10_payment_page_other_domain: 6
+  p11_crypto_only: 8
+  p12_gift_card_payment: 7
+  p13_qr_without_beneficiary: 4
+  p14_mode_inconsistent_with_business: 5
+  p15_payment_identifier_changed: 6
+
+# Weights of the website red flags, grouped as in the problem statement.
+website_flags:
+  w01_newly_registered: 6
+  w02_registration_hidden: 3
+  w03_lookalike_domain: 7
+  w04_tld_variation: 3
+  w05_tls_problem: 4
+  w06_unreachable_or_parked: 2
+  w07_authority_claim: 6
+  w08_unrealistic_offer: 6
+  w09_urgency_pressure: 4
+  w10_credential_collection: 7
+  w11_brand_domain_mismatch: 5
+  w12_suspicious_redirect: 4
+  w13_matches_known_fraud: 6
+  w14_blacklist_match: 8
+  w15_previously_reported: 6
+  w16_previously_actioned: 5
+  w17_shared_payment_identifier: 6
+  w18_similar_to_known_fraud: 4
+
+risk:
+  # Relative weight of each red-flag group in the overall percentage.
+  groups:
+    domain: 0.30
+    content: 0.25
+    payment: 0.30
+    intelligence: 0.15
+
+  # Percentage at or above which each level applies.
+  levels:
+    low: 25
+    medium: 50
+    high: 75
+    critical: 90
+
+  # Minimum score applied when a decisive single signal is present. Without
+  # these, a blacklisted domain whose page was offline at capture time would
+  # average down to "low" because there was no content to inspect.
+  floors:
+    blacklist: 85
+    actioned: 60
+    phishing_pattern: 75
+    shared_payment_identifier: 55
+    repeated_complaints: 50
+    complaint_with_payment_identifier: 45
+
+monitoring:
+  recheck_interval_hours: 24

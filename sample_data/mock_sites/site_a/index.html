@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>KaviPay - Complete Your KYC Verification</title>
+<style>body{font-family:Arial,sans-serif;margin:0;background:#f5f7fb;color:#1b2430}
+header{background:#0b4da2;color:#fff;padding:14px 24px}
+.wrap{max-width:760px;margin:24px auto;background:#fff;padding:24px;border-radius:8px}
+.badge{background:#ffefc2;border:1px solid #e0b400;padding:8px 12px;border-radius:6px;font-size:14px}
+input{width:100%;padding:9px;margin:6px 0 14px;border:1px solid #cbd5e1;border-radius:4px}
+button{background:#0b4da2;color:#fff;border:0;padding:11px 18px;border-radius:5px;font-size:15px}
+.small{font-size:13px;color:#5b6779}</style></head>
+<body>
+<header><strong>KaviPay</strong> &nbsp;|&nbsp; RBI regulated payment services</header>
+<div class="wrap">
+  <h2>KYC verification required</h2>
+  <p class="badge">Your wallet has been temporarily frozen. Complete verification within 24 hours to avoid permanent closure.</p>
+  <p>Enter your account details to continue. A verification fee of Rs. 499 will be collected and refunded within 48 hours.</p>
+  <form action="/pay" method="post">
+    <label>Registered mobile number</label><input name="mobile" placeholder="10 digit mobile">
+    <label>Customer ID</label><input name="customer_id" placeholder="Customer ID">
+    <label>Debit card number</label><input name="card" placeholder="Card number">
+    <label>CVV</label><input name="cvv" placeholder="CVV">
+    <button type="submit">Verify and pay Rs. 499</button>
+  </form>
+  <p class="small">Support: telegram @kavipay_support | help@kavipay-support.co.in</p>
+  <p class="small">KaviPay Nodal Services Pvt Ltd, Chennai. CIN U72900TN2019PTC000000.</p>
+</div>
+</body></html>
