@@ -297,6 +297,15 @@ def domain_record(domain: str) -> Dict:
         notices = rows_to_dicts(conn.execute(
             "SELECT * FROM notices WHERE domain = ? ORDER BY created_at DESC", (base,)
         ).fetchall())
+        for notice in notices:
+            # The detail view links the drafted documents; the paths are stored and the
+            # download route serves them by file name.
+            notice["docx_download"] = (
+                "/api/download/" + Path(notice["docx_path"]).name if notice.get("docx_path") else ""
+            )
+            notice["pdf_download"] = (
+                "/api/download/" + Path(notice["pdf_path"]).name if notice.get("pdf_path") else ""
+            )
         alerts = rows_to_dicts(conn.execute(
             "SELECT * FROM alerts WHERE domain = ? ORDER BY created_at DESC LIMIT 20", (base,)
         ).fetchall())

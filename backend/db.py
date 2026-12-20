@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS notices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     domain TEXT NOT NULL,
     assessment_id INTEGER,
+    reference TEXT,
     docx_path TEXT,
     pdf_path TEXT,
     created_by TEXT,
@@ -193,6 +194,7 @@ MIGRATIONS = {
     "enrichments": {"pages": "TEXT", "snapshots": "TEXT", "tls_fingerprint": "TEXT"},
     "assessments": {"group_scores": "TEXT", "reviewer_type": "TEXT"},
     "intel_domains": {"confidence": "TEXT", "feed_date": "TEXT"},
+    "notices": {"reference": "TEXT"},
 }
 
 

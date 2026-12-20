@@ -136,9 +136,9 @@ def build_notice(domain: str, actor: str = "operator") -> Dict:
     conn = connect()
     try:
         conn.execute(
-            """INSERT INTO notices (domain, assessment_id, docx_path, pdf_path, created_by, created_at)
-               VALUES (?,?,?,?,?,?)""",
-            (domain, assessment.get("id"), str(docx_path), str(pdf_path), actor, now()),
+            """INSERT INTO notices (domain, assessment_id, reference, docx_path, pdf_path, created_by, created_at)
+               VALUES (?,?,?,?,?,?,?)""",
+            (domain, assessment.get("id"), reference, str(docx_path), str(pdf_path), actor, now()),
         )
         conn.execute(
             "INSERT INTO audit_log (ts, actor, action, object_type, object_id, detail) VALUES (?,?,?,?,?,?)",
